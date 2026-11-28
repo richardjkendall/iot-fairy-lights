@@ -1,0 +1,6 @@
+# Kubernetes Secrets
+secret.yaml
+
+# Temporary files
+*.tmp
+*.bak

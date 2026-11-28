@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Fairy Lights Controller{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header-actions">
+        <h2>Device Dashboard</h2>
+        <button onclick="refreshAll()" class="btn btn-secondary">Refresh All</button>
+    </div>
+
+    {% if devices %}
+    <div class="devices-grid">
+        {% for device in devices %}
+        <div class="device-card" data-topic="{{ device.topic_prefix }}">
+            <div class="device-header">
+                <h3>{{ device.name }}</h3>
+                <span class="status-indicator {% if device.available %}online{% else %}offline{% endif %}" data-topic="{{ device.topic_prefix }}">
+                    {% if device.available %}● Online{% else %}○ Offline{% endif %}
+                </span>
+            </div>
+
+            {% if device.available and device.power != 'unknown' %}
+            <div class="device-body">
+                <div class="device-info">
+                    <div class="info-row">
+                        <span class="label">Power:</span>
+                        <span class="value power-status" data-topic="{{ device.topic_prefix }}" data-field="power">{{ device.power|upper }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="label">Pattern:</span>
+                        <span class="value" data-topic="{{ device.topic_prefix }}" data-field="pattern">{{ device.pattern }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="label">Brightness:</span>
+                        <span class="value" data-topic="{{ device.topic_prefix }}" data-field="brightness">{{ device.brightness }}/255</span>
+                    </div>
+                </div>
+
+                <div class="device-controls">
+                    <!-- Brightness slider -->
+                    <div class="control-group">
+                        <label>Brightness</label>
+                        <div class="brightness-control">
+                            <input type="range"
+                                   min="0"
+                                   max="255"
+                                   step="5"
+                                   value="{{ device.brightness }}"
+                                   class="brightness-slider"
+                                   data-topic="{{ device.topic_prefix }}"
+                                   onchange="setBrightness(this)">
+                            <span class="brightness-value">{{ device.brightness }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Pattern selector -->
+                    <div class="control-group">
+                        <label>Pattern</label>
+                        <select class="pattern-select"
+                                data-topic="{{ device.topic_prefix }}"
+                                onchange="setPattern(this)">
+                            {% for pattern in device.patterns %}
+                            <option value="{{ pattern.id }}"
+                                    {% if pattern.id == device.pattern %}selected{% endif %}>
+                                {{ pattern.name if pattern.name else pattern.id }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Sequence selector -->
+                    <div class="control-group sequence-selector-group" data-topic="{{ device.topic_prefix }}">
+                        <label>Quick Sequence</label>
+                        <select class="sequence-select"
+                                data-topic="{{ device.topic_prefix }}"
+                                onchange="startSequence(this)">
+                            <option value="">-- Start Sequence --</option>
+                            {% for seq in sequences %}
+                            {% set missing = device.missing_by_sequence.get(seq.id, []) %}
+                            <option value="{{ seq.id }}"{% if missing %} disabled title="Missing patterns: {{ missing|join(', ') }}"{% endif %}>{{ seq.name }}{% if missing %} (missing patterns){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Sequence status (shown when sequence is running) -->
+                    <div class="sequence-status" data-topic="{{ device.topic_prefix }}" style="display: none;">
+                        <div class="sequence-progress">
+                            <strong class="sequence-name"></strong>
+                            <div class="sequence-step"></div>
+                            <div class="progress-bar">
+                                <div class="progress-fill"></div>
+                            </div>
+                        </div>
+                        <button onclick="stopSequence('{{ device.topic_prefix }}')" class="btn btn-sm btn-warning">
+                            Stop Sequence
+                        </button>
+                    </div>
+
+                    <!-- Power button -->
+                    <div class="control-group">
+                        <button class="btn btn-power {% if device.power == 'on' %}btn-danger{% else %}btn-success{% endif %}"
+                                data-topic="{{ device.topic_prefix }}"
+                                data-state="{% if device.power == 'on' %}off{% else %}on{% endif %}"
+                                onclick="togglePower(this)">
+                            {% if device.power == 'on' %}Turn OFF{% else %}Turn ON{% endif %}
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="device-body">
+                <p class="no-data">No data available. Device may be offline.</p>
+            </div>
+            {% endif %}
+
+            <div class="device-footer">
+                <a href="/device/{{ device.topic_prefix }}" class="btn btn-link">View Details</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="no-devices">
+        <p>No devices configured. Please check your configuration file.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/sequences.js"></script>
+<script>
+function refreshAll() {
+    location.reload();
+}
+
+// Check for running sequences on page load
+document.addEventListener('DOMContentLoaded', async () => {
+    // Get all devices
+    const devices = [
+        {% for device in devices %}
+        "{{ device.topic_prefix }}"{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    // Check each device for running sequences
+    for (const topicPrefix of devices) {
+        try {
+            const status = await apiRequest(`/api/devices/${topicPrefix}/sequence/status`);
+            if (status && status.running) {
+                // Sequence is running! Show status and start polling
+                console.log(`Found running sequence on ${topicPrefix}:`, status.sequence_name);
+
+                // Hide the sequence selector
+                const selectorGroup = document.querySelector(`.sequence-selector-group[data-topic="${topicPrefix}"]`);
+                if (selectorGroup) {
+                    selectorGroup.style.display = 'none';
+                }
+
+                // Show and update the status
+                showSequenceStatus(topicPrefix);
+                updateSequenceProgress(topicPrefix, status);
+
+                // Start polling for updates
+                startSequencePolling(topicPrefix);
+            }
+        } catch (error) {
+            // No sequence running or error checking - that's fine, just skip
+            console.debug(`No sequence running on ${topicPrefix}`);
+        }
+    }
+});
+</script>
+
+<style>
+/* Sequence control styles */
+.sequence-status {
+    background: #f0f7ff;
+    border: 1px solid #90c8ff;
+    border-radius: 4px;
+    padding: 12px;
+    margin-top: 10px;
+}
+
+.sequence-progress {
+    margin-bottom: 10px;
+}
+
+.sequence-name {
+    display: block;
+    margin-bottom: 5px;
+    color: #0056b3;
+}
+
+.sequence-step {
+    display: block;
+    font-size: 0.9em;
+    color: #666;
+    margin-bottom: 8px;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 8px;
+    background: #e0e0e0;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #007bff, #0056b3);
+    transition: width 0.3s ease;
+    width: 0%;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 0.9em;
+}
+</style>
+{% endblock %}

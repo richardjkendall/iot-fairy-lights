@@ -1,0 +1,33 @@
+mqtt:
+  broker: "192.168.1.20"
+  port: 1883
+  username: null  # optional
+  password: null  # optional
+  client_id: "flask-fairy-controller-local"
+  keepalive: 60
+
+api:
+  endpoint: "http://192.168.1.10:80"
+  refresh_interval: 300  # seconds, how often to refresh patterns
+
+discovery:
+  # Devices publishing "<prefix><name>/status" are added automatically; their
+  # MAC comes from the status message or is looked up on the hub (api.endpoint).
+  # Set to null to only use the devices list below.
+  prefix: "fairy/"
+
+# Optional with discovery: entries set display names (mac_address not needed),
+# and enabled: false hides a device. Without discovery, list every device with
+# its mac_address.
+devices:
+  - name: "Living Room Fairy Lights"
+    topic_prefix: "fairy/living-room"
+  # - name: "Bedroom Fairy Lights"
+  #   topic_prefix: "fairy/bedroom"
+  #   enabled: false
+
+server:
+  host: "0.0.0.0"
+  port: 5002
+  debug: false
+  secret_key: "change-this-secret-key-in-production"

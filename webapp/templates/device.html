@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}{{ device.name }} - Fairy Lights Controller{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="breadcrumb">
+        <a href="/">Dashboard</a> / {{ device.name }}
+    </div>
+
+    <div class="device-detail">
+        <div class="device-header-detail">
+            <h2>{{ device.name }}</h2>
+            <span class="status-indicator {% if device.available %}online{% else %}offline{% endif %}" data-topic="{{ device.topic_prefix }}">
+                {% if device.available %}● Online{% else %}○ Offline{% endif %}
+            </span>
+        </div>
+
+        {% if device.available and device.power != 'unknown' %}
+        <div class="detail-grid">
+            <!-- Control Panel -->
+            <div class="detail-section">
+                <h3>Controls</h3>
+
+                <!-- Power Control -->
+                <div class="control-group">
+                    <label>Power</label>
+                    <button class="btn btn-power btn-large {% if device.power == 'on' %}btn-danger{% else %}btn-success{% endif %}"
+                            data-topic="{{ device.topic_prefix }}"
+                            data-state="{% if device.power == 'on' %}off{% else %}on{% endif %}"
+                            onclick="togglePower(this)">
+                        {% if device.power == 'on' %}Turn OFF{% else %}Turn ON{% endif %}
+                    </button>
+                </div>
+
+                <!-- Brightness Control -->
+                <div class="control-group">
+                    <label>Brightness</label>
+                    <div class="brightness-control">
+                        <input type="range"
+                               min="0"
+                               max="255"
+                               step="5"
+                               value="{{ device.brightness }}"
+                               class="brightness-slider"
+                               data-topic="{{ device.topic_prefix }}"
+                               oninput="updateBrightnessValue(this)"
+                               onchange="setBrightness(this)">
+                        <span class="brightness-value">{{ device.brightness }}</span>
+                    </div>
+                    <div class="brightness-presets">
+                        <button class="btn btn-sm" onclick="setQuickBrightness('{{ device.topic_prefix }}', 65)">25%</button>
+                        <button class="btn btn-sm" onclick="setQuickBrightness('{{ device.topic_prefix }}', 130)">50%</button>
+                        <button class="btn btn-sm" onclick="setQuickBrightness('{{ device.topic_prefix }}', 190)">75%</button>
+                        <button class="btn btn-sm" onclick="setQuickBrightness('{{ device.topic_prefix }}', 255)">100%</button>
+                    </div>
+                </div>
+
+                <!-- Pattern Selection -->
+                <div class="control-group">
+                    <label>Pattern</label>
+                    <select class="pattern-select"
+                            data-topic="{{ device.topic_prefix }}"
+                            onchange="setPattern(this)">
+                        {% for pattern in device.patterns %}
+                        <option value="{{ pattern.id }}"
+                                {% if pattern.id == device.pattern %}selected{% endif %}>
+                            {{ pattern.name if pattern.name else pattern.id }} ({{ pattern.type }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Advanced -->
+                <div class="control-group">
+                    <label>Advanced</label>
+                    <button class="btn btn-warning" onclick="resetDevice('{{ device.topic_prefix }}')">
+                        Reset Device
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status Information -->
+            <div class="detail-section">
+                <h3>Status</h3>
+
+                <div class="status-grid">
+                    <div class="status-item">
+                        <span class="status-label">Power:</span>
+                        <span class="status-value">{{ device.power|upper }}</span>
+                    </div>
+
+                    <div class="status-item">
+                        <span class="status-label">Brightness:</span>
+                        <span class="status-value">{{ device.brightness }}/255</span>
+                    </div>
+
+                    <div class="status-item">
+                        <span class="status-label">Pattern:</span>
+                        <span class="status-value">{{ device.pattern }}</span>
+                    </div>
+
+                    <div class="status-item">
+                        <span class="status-label">Topic Prefix:</span>
+                        <span class="status-value mono">{{ device.topic_prefix }}</span>
+                    </div>
+
+                    {% if device.status %}
+                        {% if device.status.ledCount %}
+                        <div class="status-item">
+                            <span class="status-label">LED Count:</span>
+                            <span class="status-value">{{ device.status.ledCount }}</span>
+                        </div>
+                        {% endif %}
+
+                        {% if device.status.uptime %}
+                        <div class="status-item">
+                            <span class="status-label">Uptime:</span>
+                            <span class="status-value">{{ (device.status.uptime / 1000 / 60) | int }} min</span>
+                        </div>
+                        {% endif %}
+
+                        {% if device.status.fh %}
+                        <div class="status-item">
+                            <span class="status-label">Free Memory:</span>
+                            <span class="status-value">{{ device.status.fh }} bytes</span>
+                        </div>
+                        {% endif %}
+                    {% endif %}
+
+                    {% if device.last_updated %}
+                    <div class="status-item">
+                        <span class="status-label">Last Updated:</span>
+                        <span class="status-value">{{ device.last_updated }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="no-data-large">
+            <p>Device is currently offline or not responding.</p>
+            <button onclick="location.reload()" class="btn btn-primary">Refresh</button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateBrightnessValue(slider) {
+    const valueSpan = slider.nextElementSibling;
+    valueSpan.textContent = slider.value;
+}
+
+function setQuickBrightness(topicPrefix, brightness) {
+    const slider = document.querySelector(`input[data-topic="${topicPrefix}"]`);
+    if (slider) {
+        slider.value = brightness;
+        updateBrightnessValue(slider);
+        setBrightness(slider);
+    }
+}
+
+function resetDevice(topicPrefix) {
+    if (!confirm('Are you sure you want to reset this device? It will restart.')) {
+        return;
+    }
+
+    fetch(`/api/devices/${topicPrefix}/reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Reset command sent', 'success');
+            setTimeout(() => location.reload(), 3000);
+        } else {
+            showNotification(data.error || 'Failed to reset device', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Network error', 'error');
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,144 @@
+{
+  "broker": {
+    "host": "192.168.1.20",
+    "port": "1883",
+    "clientname": "fairy-lights-001"
+  },
+  "topicprefix": "fairy/living-room",
+  "code": "iot-fairy-lights_v3.ino.bin",
+  "led": {
+    "count": 150,
+    "pin": 2,
+    "brightness": 100
+  },
+  "patterns": [
+    {
+      "id": "warm-white",
+      "type": "static",
+      "colors": ["#FF9329"],
+      "brightness": 50
+    },
+    {
+      "id": "cool-white",
+      "type": "static",
+      "colors": ["#FFFFFF"],
+      "brightness": 50
+    },
+    {
+      "id": "full-white",
+      "type": "static",
+      "colors": ["#FFFFFF"],
+      "brightness": 50
+    },
+    {
+      "id": "rainbow-chase",
+      "type": "chase",
+      "colors": ["#FF0000", "#FF7F00", "#FFFF00", "#00FF00", "#0000FF", "#4B0082", "#9400D3"],
+      "speed": 50,
+      "width": 10,
+      "direction": 1,
+      "brightness": 200
+    },
+    {
+      "id": "red-green-chase",
+      "type": "chase",
+      "colors": ["#FF0000", "#00FF00"],
+      "speed": 30,
+      "width": 20,
+      "direction": 1,
+      "brightness": 200
+    },
+    {
+      "id": "cool-twinkle",
+      "type": "twinkle",
+      "colors": ["#0000FF", "#4B0082", "#FFFFFF"],
+      "speed": 100,
+      "density": 30,
+      "brightness": 50
+    },
+    {
+      "id": "warm-twinkle",
+      "type": "twinkle",
+      "colors": ["#FF9329", "#FFD700", "#FFFFFF"],
+      "speed": 80,
+      "density": 25,
+      "brightness": 50
+    },
+    {
+      "id": "white-sparkle",
+      "type": "sparkle",
+      "colors": ["#FFFFFF"],
+      "speed": 100,
+      "density": 15,
+      "brightness": 80
+    },
+    {
+      "id": "sunset-fade",
+      "type": "fade",
+      "colors": ["#FF4500", "#FF8C00", "#FFD700", "#FF69B4"],
+      "speed": 40
+    },
+    {
+      "id": "ocean-fade",
+      "type": "fade",
+      "colors": ["#000080", "#0000FF", "#00CED1", "#00FFFF"],
+      "speed": 50,
+      "brightness": 100
+    },
+    {
+      "id": "color-cycle",
+      "type": "fade",
+      "colors": ["#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#FF00FF", "#00FFFF"],
+      "speed": 60,
+      "brightness": 100
+    },
+    {
+      "id": "rainbow",
+      "type": "rainbow",
+      "speed": 30,
+      "brightness": 50
+    },
+    {
+      "id": "christmas",
+      "type": "static",
+      "colors": ["#FF0000", "#00FF00", "#FF0000", "#00FF00"],
+      "brightness": 50
+    },
+    {
+      "id": "color-cycle-sharp",
+      "type": "alternate",
+      "mode": "all",
+      "colors": ["#FF0000", "#00FF00", "#0000FF"],
+      "speed": 500,
+      "brightness": 50
+    },
+    {
+      "id": "christmas-swap",
+      "type": "alternate",
+      "mode": "segments",
+      "colors": ["#FF0000", "#00FF00"],
+      "segment_size": 1,
+      "speed": 1000,
+      "brightness": 50
+    },
+    {
+      "id": "red-flash",
+      "type": "alternate",
+      "mode": "all",
+      "colors": ["#FF0000", "#000000"],
+      "speed": 500,
+      "brightness": 50
+    },
+    {
+      "id": "police-lights",
+      "type": "alternate",
+      "mode": "segments",
+      "colors": ["#FF0000", "#0000FF"],
+      "segment_size": 10,
+      "speed": 300,
+      "brightness": 50
+    }
+  ],
+  "defaultPattern": "rainbow",
+  "powerState": "on"
+}

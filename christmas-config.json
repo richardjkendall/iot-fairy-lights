@@ -1,0 +1,156 @@
+{
+  "broker": {
+    "host": "192.168.1.20",
+    "port": "1883",
+    "clientname": "fairy-lights-001"
+  },
+  "topicprefix": "fairy/living-room",
+  "code": "iot-fairy-lights_v4.ino.bin",
+  "led": {
+    "count": 150,
+    "pin": 2,
+    "brightness": 100
+  },
+  "patterns": [
+    {
+      "id": "warm-white",
+      "type": "static",
+      "colors": ["#FF9329"],
+      "brightness": 50
+    },
+    {
+      "id": "christmas",
+      "type": "static",
+      "colors": ["#FF0000", "#00FF00", "#FF0000", "#00FF00"],
+      "brightness": 50
+    },
+    {
+      "id": "holly-jolly",
+      "type": "static",
+      "colors": ["#228B22", "#FF0000", "#228B22", "#FF0000"],
+      "brightness": 50
+    },
+    {
+      "id": "christmas-swap",
+      "type": "alternate",
+      "mode": "segments",
+      "colors": ["#FF0000", "#00FF00"],
+      "segment_size": 1,
+      "speed": 1000,
+      "brightness": 50
+    },
+    {
+      "id": "candy-cane",
+      "type": "alternate",
+      "mode": "segments",
+      "colors": ["#FF0000", "#FFFFFF"],
+      "segment_size": 5,
+      "speed": 800,
+      "brightness": 50
+    },
+    {
+      "id": "red-green-chase",
+      "type": "chase",
+      "colors": ["#FF0000", "#00FF00"],
+      "speed": 30,
+      "width": 20,
+      "direction": 1,
+      "brightness": 200
+    },
+    {
+      "id": "festive-chase",
+      "type": "chase",
+      "colors": ["#FF0000", "#FFD700", "#00FF00", "#FFFFFF"],
+      "speed": 40,
+      "width": 8,
+      "direction": 1,
+      "brightness": 150
+    },
+    {
+      "id": "jingle-bells",
+      "type": "chase",
+      "colors": ["#FF0000", "#FFD700", "#00FF00"],
+      "speed": 35,
+      "width": 12,
+      "direction": 1,
+      "brightness": 180
+    },
+    {
+      "id": "christmas-twinkle",
+      "type": "twinkle",
+      "colors": ["#FF0000", "#00FF00", "#FFFFFF", "#FFD700"],
+      "speed": 90,
+      "density": 30,
+      "brightness": 50
+    },
+    {
+      "id": "warm-twinkle",
+      "type": "twinkle",
+      "colors": ["#FF9329", "#FFD700", "#FFFFFF"],
+      "speed": 80,
+      "density": 25,
+      "brightness": 50
+    },
+    {
+      "id": "cool-twinkle",
+      "type": "twinkle",
+      "colors": ["#0000FF", "#4B0082", "#FFFFFF"],
+      "speed": 100,
+      "density": 30,
+      "brightness": 50
+    },
+    {
+      "id": "winter-ice",
+      "type": "twinkle",
+      "colors": ["#E0F7FF", "#FFFFFF", "#B0E0FF"],
+      "speed": 120,
+      "density": 40,
+      "brightness": 50
+    },
+    {
+      "id": "white-sparkle",
+      "type": "sparkle",
+      "colors": ["#FFFFFF"],
+      "speed": 100,
+      "density": 15,
+      "brightness": 50
+    },
+    {
+      "id": "snow-sparkle",
+      "type": "sparkle",
+      "colors": ["#FFFFFF", "#E0F7FF"],
+      "speed": 150,
+      "density": 20,
+      "brightness": 50
+    },
+    {
+      "id": "gold-white-fade",
+      "type": "fade",
+      "colors": ["#FFD700", "#FFFFFF", "#FFA500"],
+      "speed": 50,
+      "brightness": 50
+    },
+    {
+      "id": "silent-night",
+      "type": "fade",
+      "colors": ["#000080", "#4169E1", "#B0C4DE", "#FFFFFF"],
+      "speed": 30,
+      "brightness": 50
+    },
+    {
+      "id": "gingerbread",
+      "type": "fade",
+      "colors": ["#8B4513", "#D2691E", "#F5DEB3", "#FFFFFF"],
+      "speed": 45,
+      "brightness": 50
+    },
+    {
+      "id": "rainbow",
+      "type": "rainbow",
+      "speed": 30,
+      "brightness": 50
+    }
+  ],
+  "defaultPattern": "christmas",
+  "powerState": "on"
+}

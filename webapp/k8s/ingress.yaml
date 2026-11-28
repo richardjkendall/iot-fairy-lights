@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  annotations:
+    cert-manager.io/issuer: ca-issuer
+    kubernetes.io/ingress.class: "public"
+  name: fairy-lights-controller-ingress
+  namespace: default
+spec:
+  rules:
+  - host: fairylights.example.lan
+    http:
+      paths:
+      - backend:
+          service:
+            name: fairy-lights-controller
+            port:
+              number: 80
+        path: /
+        pathType: Prefix
+  tls:
+  - hosts:
+    - fairylights.example.lan
+    secretName: fairylights-ingress-cert

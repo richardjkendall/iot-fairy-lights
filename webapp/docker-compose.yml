@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  fairy-controller:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fairy-lights-controller:latest
+    container_name: fairy-lights-controller
+    restart: unless-stopped
+    ports:
+      - "5002:5000"
+    volumes:
+      # Mount config file from host
+      - ./config.yaml:/app/config.yaml:ro
+    environment:
+      # Optional: Override config with environment variables
+      - MQTT_BROKER=${MQTT_BROKER:-192.168.1.20}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - API_ENDPOINT=${API_ENDPOINT:-http://192.168.1.10:80}
+      # - FLASK_SECRET_KEY=your-secret-key-here
+      # - FLASK_DEBUG=false
+    networks:
+      - fairy-lights-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/status')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  fairy-lights-network:
+    driver: bridge

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Patterns - Fairy Lights Controller{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header-actions">
+        <h2>Available Patterns</h2>
+        <button onclick="refreshPatterns()" class="btn btn-secondary">Refresh from API</button>
+    </div>
+
+    {% if patterns_by_type %}
+    {% for type, patterns in patterns_by_type.items() %}
+    <div class="pattern-section">
+        <h3 class="pattern-type-header">{{ type|capitalize }} Patterns</h3>
+
+        <div class="patterns-grid">
+            {% for pattern in patterns %}
+            <div class="pattern-card">
+                <div class="pattern-header">
+                    <h4>{{ pattern.name if pattern.name else pattern.id }}</h4>
+                </div>
+
+                <div class="pattern-body">
+                    <!-- Color preview -->
+                    {% if pattern.colors %}
+                    <div class="color-preview">
+                        {% for color in pattern.colors[:5] %}
+                        <div class="color-swatch" style="background-color: {{ color }}"></div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Pattern details -->
+                    <div class="pattern-details">
+                        <div class="detail-row">
+                            <span class="label">Type:</span>
+                            <span class="value">{{ pattern.type }}</span>
+                        </div>
+
+                        <div class="detail-row">
+                            <span class="label">ID:</span>
+                            <span class="value mono">{{ pattern.id }}</span>
+                        </div>
+
+                        {% if pattern.speed %}
+                        <div class="detail-row">
+                            <span class="label">Speed:</span>
+                            <span class="value">{{ pattern.speed }}ms</span>
+                        </div>
+                        {% endif %}
+
+                        {% if pattern.brightness %}
+                        <div class="detail-row">
+                            <span class="label">Brightness:</span>
+                            <span class="value">{{ pattern.brightness }}/255</span>
+                        </div>
+                        {% endif %}
+
+                        {% if pattern.width %}
+                        <div class="detail-row">
+                            <span class="label">Width:</span>
+                            <span class="value">{{ pattern.width }} LEDs</span>
+                        </div>
+                        {% endif %}
+
+                        {% if pattern.density %}
+                        <div class="detail-row">
+                            <span class="label">Density:</span>
+                            <span class="value">{{ pattern.density }}%</span>
+                        </div>
+                        {% endif %}
+
+                        {% if pattern.direction %}
+                        <div class="detail-row">
+                            <span class="label">Direction:</span>
+                            <span class="value">{{ pattern.direction|capitalize }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="no-patterns">
+        <p>No patterns available. Click "Refresh from API" to load patterns.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function refreshPatterns() {
+    showNotification('Refreshing patterns...', 'info');
+
+    fetch('/api/patterns/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification(`Loaded ${data.count} patterns`, 'success');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showNotification('Failed to refresh patterns', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Network error', 'error');
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,10 @@
+secrets.h
+build
+local.mk
+
+
+# Webapp
+webapp/venv/
+webapp/__pycache__/
+webapp/src/__pycache__/
+webapp/*.log

@@ -1,0 +1,68 @@
+sequences:
+- id: evening-warmup
+  name: Evening Warm-Up
+  description: Gradual warm color progression for a cozy evening
+  steps:
+  - pattern: warm-white
+    duration: 30
+  - pattern: warm-twinkle
+    duration: 60
+  - pattern: gold-white-fade
+    duration: 120
+  loop: true
+  auto_off: false
+- id: party-mode
+  name: Party Mode
+  description: Energetic color cycling for celebrations
+  steps:
+  - pattern: festive-chase
+    duration: 20
+  - pattern: christmas-swap
+    duration: 15
+  - pattern: jingle-bells
+    duration: 10
+  loop: true
+  auto_off: false
+- id: bedtime-routine
+  name: Bedtime Routine
+  description: Gradual dimming sequence to help you wind down
+  steps:
+  - pattern: winter-ice
+    duration: 300
+    brightness: 200
+  - pattern: cool-twinkle
+    duration: 180
+    brightness: 100
+  - pattern: warm-white
+    duration: 120
+    brightness: 50
+  loop: false
+  auto_off: true
+- id: rainbow-journey
+  name: Rainbow Journey
+  description: A complete tour through rainbow effects
+  steps:
+  - pattern: rainbow
+    duration: 45
+  - pattern: festive-chase
+    duration: 30
+  - pattern: christmas-twinkle
+    duration: 40
+  loop: true
+  auto_off: false
+- id: christmas-fun
+  name: Christmas fun
+  description: ''
+  steps:
+  - pattern: christmas
+    duration: 20
+  - pattern: cool-twinkle
+    duration: 20
+  - pattern: christmas-swap
+    duration: 20
+  - pattern: white-sparkle
+    duration: 20
+  - pattern: candy-cane
+    duration: 20
+  loop: true
+  auto_off: false

@@ -1,0 +1,426 @@
+{% extends "base.html" %}
+
+{% block title %}Sequences - Fairy Lights Controller{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header-actions">
+        <h2>Pattern Sequences</h2>
+        <button onclick="showCreateSequence()" class="btn btn-primary">+ Create Sequence</button>
+    </div>
+
+    {% if sequences %}
+    <div class="sequences-grid">
+        {% for sequence in sequences %}
+        <div class="sequence-card">
+            <div class="sequence-header">
+                <h3>{{ sequence.name }}</h3>
+                <span class="badge">{{ sequence.steps|length }} step{{ 's' if sequence.steps|length != 1 else '' }}</span>
+            </div>
+
+            <p class="sequence-description">{{ sequence.description }}</p>
+            {% if sequence.missing_patterns %}
+            <p class="sequence-warning">⚠ Uses patterns no device has: {{ sequence.missing_patterns|join(', ') }}. Edit the sequence to replace them.</p>
+            {% endif %}
+
+            <div class="sequence-steps-preview">
+                {% for step in sequence.steps[:3] %}
+                <div class="step-preview">
+                    <span class="pattern-name">{{ step.pattern }}</span>
+                    <span class="step-duration">{{ step.duration }}s</span>
+                    {% if step.brightness %}
+                    <span class="step-brightness">@{{ step.brightness }}</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% if sequence.steps|length > 3 %}
+                <div class="step-preview more">+ {{ sequence.steps|length - 3 }} more</div>
+                {% endif %}
+            </div>
+
+            <div class="sequence-footer">
+                <div class="sequence-info">
+                    {% if sequence.loop %}
+                    <span class="loop-indicator">🔁 Loops</span>
+                    {% else %}
+                    <span class="loop-indicator">▶️ Once</span>
+                    {% endif %}
+                    {% if sequence.auto_off %}
+                    <span class="auto-off-indicator">⏹️ Auto-off</span>
+                    {% endif %}
+                </div>
+                <div class="sequence-actions">
+                    <button onclick="editSequence('{{ sequence.id }}')" class="btn btn-sm">Edit</button>
+                    <button onclick="deleteSequence('{{ sequence.id }}')" class="btn btn-sm btn-danger">Delete</button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="no-sequences">
+        <p>No sequences configured yet. Create your first sequence to get started!</p>
+        <button onclick="showCreateSequence()" class="btn btn-primary">Create Sequence</button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Sequence Editor Modal -->
+<div id="sequence-editor-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="editor-title">Create Sequence</h3>
+            <button onclick="closeEditor()" class="close-btn">&times;</button>
+        </div>
+
+        <div class="modal-body">
+            <input type="hidden" id="seq-id">
+
+            <div class="form-group">
+                <label>Sequence Name *</label>
+                <input type="text" id="seq-name" class="form-control" placeholder="e.g., Evening Warmup">
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="seq-description" class="form-control" rows="2" placeholder="Optional description"></textarea>
+            </div>
+
+            <div class="form-group checkbox-group">
+                <label>
+                    <input type="checkbox" id="seq-loop"> Loop continuously
+                </label>
+            </div>
+
+            <div class="form-group checkbox-group">
+                <label>
+                    <input type="checkbox" id="seq-auto-off"> Turn off lights after completion (non-looping only)
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label>Pattern Steps *</label>
+                <div id="sequence-steps" class="steps-container">
+                    <!-- Steps will be added here -->
+                </div>
+                <button onclick="addStep()" class="btn btn-sm btn-secondary">+ Add Step</button>
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button onclick="closeEditor()" class="btn btn-secondary">Cancel</button>
+            <button onclick="saveSequence()" class="btn btn-primary">Save Sequence</button>
+        </div>
+    </div>
+</div>
+
+<!-- Step editor template -->
+<template id="step-template">
+    <div class="sequence-step-editor">
+        <div class="step-header">
+            <span class="step-number"></span>
+            <button onclick="removeStep(this)" class="btn-icon btn-danger" title="Remove">×</button>
+        </div>
+        <div class="step-controls">
+            <div class="step-control">
+                <label>Pattern</label>
+                <select class="step-pattern form-control" required>
+                    <option value="">Select pattern...</option>
+                    {% for pattern in patterns %}
+                    <option value="{{ pattern.id }}">{{ pattern.id }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="step-control">
+                <label>Duration (seconds)</label>
+                <input type="number" class="step-duration form-control" placeholder="30" min="1" value="30" required>
+            </div>
+            <div class="step-control">
+                <label>Brightness (optional)</label>
+                <input type="number" class="step-brightness form-control" placeholder="Default" min="0" max="255">
+            </div>
+        </div>
+        <div class="step-reorder">
+            <button onclick="moveStepUp(this)" class="btn-icon" title="Move up">▲</button>
+            <button onclick="moveStepDown(this)" class="btn-icon" title="Move down">▼</button>
+        </div>
+    </div>
+</template>
+
+<style>
+.sequences-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.sequence-warning {
+    color: #b45309;
+    background-color: rgba(245, 158, 11, 0.12);
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+}
+
+.sequence-card {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.sequence-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.sequence-header h3 {
+    margin: 0;
+    font-size: 1.2em;
+}
+
+.badge {
+    background: #007bff;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 0.85em;
+}
+
+.sequence-description {
+    color: #666;
+    margin-bottom: 15px;
+    font-size: 0.95em;
+}
+
+.sequence-steps-preview {
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 4px;
+    margin-bottom: 15px;
+}
+
+.step-preview {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.step-preview:last-child {
+    border-bottom: none;
+}
+
+.step-preview.more {
+    justify-content: center;
+    color: #666;
+    font-style: italic;
+}
+
+.pattern-name {
+    font-family: monospace;
+    font-size: 0.9em;
+}
+
+.step-duration {
+    color: #666;
+    font-size: 0.9em;
+}
+
+.step-brightness {
+    color: #666;
+    font-size: 0.85em;
+    font-style: italic;
+}
+
+.sequence-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.sequence-info {
+    display: flex;
+    gap: 10px;
+    font-size: 0.9em;
+}
+
+.loop-indicator, .auto-off-indicator {
+    color: #666;
+}
+
+.sequence-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.no-sequences {
+    text-align: center;
+    padding: 60px 20px;
+    color: #666;
+}
+
+/* Modal styles */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 700px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid #ddd;
+}
+
+.modal-header h3 {
+    margin: 0;
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #666;
+}
+
+.modal-body {
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.modal-footer {
+    padding: 20px;
+    border-top: 1px solid #ddd;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+}
+
+.form-control {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.checkbox-group label {
+    display: flex;
+    align-items: center;
+    font-weight: normal;
+}
+
+.checkbox-group input[type="checkbox"] {
+    margin-right: 8px;
+}
+
+/* Step editor styles */
+.steps-container {
+    margin-bottom: 10px;
+}
+
+.sequence-step-editor {
+    background: #f8f9fa;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 15px;
+    margin-bottom: 10px;
+    position: relative;
+}
+
+.step-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.step-number {
+    font-weight: bold;
+    color: #007bff;
+}
+
+.step-controls {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.step-control label {
+    display: block;
+    font-size: 0.85em;
+    margin-bottom: 4px;
+    color: #666;
+}
+
+.step-reorder {
+    display: flex;
+    gap: 5px;
+    justify-content: flex-end;
+}
+
+.btn-icon {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.btn-icon:hover {
+    background: #f0f0f0;
+}
+
+.btn-icon.btn-danger {
+    color: #dc3545;
+    border-color: #dc3545;
+}
+
+.btn-icon.btn-danger:hover {
+    background: #dc3545;
+    color: white;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/sequences.js"></script>
+{% endblock %}
