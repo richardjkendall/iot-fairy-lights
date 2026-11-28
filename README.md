@@ -95,3 +95,7 @@ brightness moderate or size the supply accordingly, and for longer strings
 inject +5V **and GND** at the far end – the board has an `INJECT` terminal for
 this. The PCB README covers the ESP-01 power requirements (pull-ups and a bulk
 capacitor at VCC, without which OTA updates can reset mid-flash).
+
+## License
+
+MIT – see [LICENSE](LICENSE).
