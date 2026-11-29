@@ -281,6 +281,22 @@ class DeviceManager:
                 device.update_status(status, retained)
             except json.JSONDecodeError:
                 logger.error(f"Invalid JSON in status message: {payload}")
+                return
+            # Follow hardware swaps: if a live status reports a different MAC
+            # (e.g. the ESP-01 was replaced), patterns must come from the new
+            # MAC's config. Ignore retained replays - they may be from a chip
+            # that has since been removed.
+            if not retained and isinstance(status, dict) and status.get('mac'):
+                mac = self._normalise_mac(status['mac'])
+                if mac != device.mac_address:
+                    logger.info(f"{device.name}: MAC changed {device.mac_address or '(none)'} -> {mac}; "
+                                f"reloading patterns")
+                    device.mac_address = mac
+                    threading.Thread(target=self._reload_patterns, args=(device,), daemon=True).start()
+
+    def _reload_patterns(self, device: DeviceState):
+        device.patterns = self.api_client.fetch_patterns(device.mac_address, force_refresh=True)
+        logger.info(f"Loaded {len(device.patterns)} patterns for {device.name} ({device.mac_address})")
 
     def get_device(self, topic_prefix: str) -> Optional[DeviceState]:
         """

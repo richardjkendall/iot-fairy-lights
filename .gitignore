@@ -8,3 +8,4 @@ webapp/venv/
 webapp/__pycache__/
 webapp/src/__pycache__/
 webapp/*.log
+__pycache__/
